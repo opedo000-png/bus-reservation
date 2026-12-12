@@ -41,6 +41,12 @@
     </style>
 </head>
 <body class="text-slate-800 antialiased pb-16">
+    <div id="authGate" class="fixed inset-0 z-[100] flex items-center justify-center bg-slate-100 p-4">
+        <section id="databaseLoadingPanel" class="w-full max-w-md rounded-3xl border border-slate-200 bg-white p-6 text-center shadow-xl">
+            <div class="text-4xl">⏳</div>
+            <p id="databaseLoadingText" class="mt-3 text-sm font-bold text-slate-700">Firebase에 자동 연결 중...</p>
+        </section>
+    </div>
 
     <!-- 상단 헤더 -->
     <header class="bg-gradient-to-r from-emerald-900 via-emerald-800 to-teal-800 text-white shadow-md sticky top-0 z-30">
@@ -61,6 +67,9 @@
                 </div>
             </div>
             <div class="flex items-center gap-1.5 shrink-0">
+                <button type="button" onclick="copyAuthUid()" title="Firebase 인증 UID 복사" class="rounded-xl border border-white/30 bg-white/15 px-2.5 py-2.5 text-xs font-bold text-white transition hover:bg-white/25">
+                    계정 ID
+                </button>
                 <button type="button" onclick="manualRefreshSync()" title="최신 현황 새로고침" class="bg-white/15 hover:bg-white/25 active:bg-white/30 border border-white/30 text-white text-xs sm:text-sm font-bold px-2.5 py-2.5 rounded-xl flex items-center gap-1 transition">
                     <span>🔄</span>
                     <span class="hidden sm:inline">새로고침</span>
@@ -331,8 +340,11 @@
             </div>
 
             <div class="p-5 space-y-4 max-h-[84vh] overflow-y-auto">
+                <p id="ownerPermissionNote" class="hidden rounded-xl bg-amber-50 p-3 text-xs font-bold text-amber-900">
+                    다른 회원의 예약은 조회만 가능하며 수정·이동·취소할 수 없습니다.
+                </p>
                 <!-- 1. 다른 빈 좌석으로 자리 옮기기 버튼 -->
-                <button type="button" onclick="startMoveSeatMode()" class="w-full bg-amber-400 hover:bg-amber-500 active:bg-amber-600 text-slate-950 font-black py-3.5 px-4 rounded-2xl shadow-sm flex items-center justify-center gap-2 text-sm sm:text-base transition">
+                <button type="button" data-owner-action onclick="startMoveSeatMode()" class="w-full bg-amber-400 hover:bg-amber-500 active:bg-amber-600 text-slate-950 font-black py-3.5 px-4 rounded-2xl shadow-sm flex items-center justify-center gap-2 text-sm sm:text-base transition">
                     <span>🔄</span>
                     <span>다른 빈 좌석으로 자리 옮기기</span>
                 </button>
@@ -342,19 +354,19 @@
                     <p class="text-xs font-extrabold text-slate-600">✏️ 예약 정보 수정 (성함 · 탑승장소 변경)</p>
                     <div>
                         <label for="editMemberName" class="block text-xs font-bold text-slate-700 mb-1">회원 성함</label>
-                        <input type="text" id="editMemberName" maxlength="12" class="w-full px-3.5 py-2.5 rounded-xl border-2 border-slate-300 bg-white text-base font-black text-slate-900 focus:border-emerald-600 focus:outline-none">
+                        <input type="text" id="editMemberName" data-owner-action maxlength="12" class="w-full px-3.5 py-2.5 rounded-xl border-2 border-slate-300 bg-white text-base font-black text-slate-900 focus:border-emerald-600 focus:outline-none">
                     </div>
                     <div>
                         <label for="editStopSelect" class="block text-xs font-bold text-slate-700 mb-1">탑승장소 및 탑승시각</label>
-                        <select id="editStopSelect" onchange="toggleEditCustomStop()" class="w-full px-3.5 py-2.5 rounded-xl border-2 border-slate-300 bg-white text-sm font-bold text-slate-900 focus:border-emerald-600 focus:outline-none">
+                        <select id="editStopSelect" data-owner-action onchange="toggleEditCustomStop()" class="w-full px-3.5 py-2.5 rounded-xl border-2 border-slate-300 bg-white text-sm font-bold text-slate-900 focus:border-emerald-600 focus:outline-none">
                             <!-- JS 동적 채움 -->
                         </select>
                     </div>
                     <div id="editCustomStopBox" class="hidden grid grid-cols-3 gap-2">
-                        <input type="text" id="editCustomStopName" placeholder="장소명 직접입력" class="col-span-2 px-3 py-2 rounded-xl border border-emerald-400 bg-white text-xs sm:text-sm font-bold">
-                        <input type="text" id="editCustomStopTime" placeholder="08:10" class="col-span-1 px-2.5 py-2 rounded-xl border border-emerald-400 bg-white text-xs sm:text-sm font-bold text-center">
+                        <input type="text" id="editCustomStopName" data-owner-action placeholder="장소명 직접입력" class="col-span-2 px-3 py-2 rounded-xl border border-emerald-400 bg-white text-xs sm:text-sm font-bold">
+                        <input type="text" id="editCustomStopTime" data-owner-action placeholder="08:10" class="col-span-1 px-2.5 py-2 rounded-xl border border-emerald-400 bg-white text-xs sm:text-sm font-bold text-center">
                     </div>
-                    <button type="button" onclick="saveEditedReservation()" class="w-full bg-emerald-700 hover:bg-emerald-800 text-white font-extrabold py-3 rounded-xl text-sm transition">
+                    <button type="button" data-owner-action onclick="saveEditedReservation()" class="w-full bg-emerald-700 hover:bg-emerald-800 text-white font-extrabold py-3 rounded-xl text-sm transition">
                         수정 내용 저장하기
                     </button>
                 </div>
@@ -362,14 +374,14 @@
                 <!-- 3. 예약 취소 (좌석 비우기) -->
                 <div class="bg-red-50/80 border border-red-200 rounded-2xl p-3.5 space-y-2.5">
                     <p class="text-xs font-extrabold text-red-800">🗑️ 예약 취소 (좌석 비우기)</p>
-                    <button type="button" id="btnRevealCancelConfirm" onclick="showCancelConfirmBox()" class="w-full bg-white hover:bg-red-50 border border-red-300 text-red-700 font-extrabold py-2.5 rounded-xl text-xs sm:text-sm transition">
+                    <button type="button" id="btnRevealCancelConfirm" data-owner-action onclick="showCancelConfirmBox()" class="w-full bg-white hover:bg-red-50 border border-red-300 text-red-700 font-extrabold py-2.5 rounded-xl text-xs sm:text-sm transition">
                         예약 취소 (좌석 비우기)
                     </button>
                     <div id="cancelConfirmBox" class="hidden bg-red-600 text-white rounded-xl p-3 space-y-2">
                         <p id="cancelConfirmText" class="text-xs font-bold">이 좌석의 예약을 취소하고 빈자리로 비우시겠습니까?</p>
                         <div class="flex gap-2">
                             <button type="button" onclick="hideCancelConfirmBox()" class="flex-1 bg-white/20 hover:bg-white/30 py-2 rounded-lg text-xs font-bold">아니오</button>
-                            <button type="button" onclick="executeCancelReservation()" class="flex-1 bg-white text-red-700 hover:bg-red-50 py-2 rounded-lg text-xs font-black">네, 취소합니다</button>
+                            <button type="button" data-owner-action onclick="executeCancelReservation()" class="flex-1 bg-white text-red-700 hover:bg-red-50 py-2 rounded-lg text-xs font-black">네, 취소합니다</button>
                         </div>
                     </div>
                 </div>
@@ -381,7 +393,7 @@
         </div>
     </div>
 
-    <!-- [모달 3] 총무 설정 모달 (PIN: 1234) -->
+    <!-- [모달 3] 총무 설정 모달 -->
     <div id="adminModal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
         <div class="bg-white w-full sm:max-w-lg rounded-t-3xl sm:rounded-3xl shadow-2xl overflow-hidden">
             <div class="bg-slate-900 text-white px-5 py-4 flex items-center justify-between">
@@ -390,24 +402,10 @@
             </div>
 
             <div class="p-5 max-h-[84vh] overflow-y-auto">
-                <!-- 비밀번호 인증 단계 -->
-                <div id="adminPinSection" class="space-y-3">
-                    <p class="text-sm text-slate-600 font-medium">
-                        총무 전용 메뉴입니다. 비밀번호를 입력해 주세요. <span class="text-xs text-slate-400">(초기 비밀번호: 1234)</span>
-                    </p>
-                    <div class="flex gap-2">
-                        <input type="password" id="adminPinInput" maxlength="10" placeholder="비밀번호 입력" onkeydown="if(event.key==='Enter') unlockAdmin()" class="flex-1 px-4 py-3 rounded-2xl border-2 border-slate-300 text-base font-bold focus:border-emerald-600 focus:outline-none">
-                        <button type="button" onclick="unlockAdmin()" class="bg-emerald-700 hover:bg-emerald-800 text-white font-extrabold px-5 py-3 rounded-2xl text-sm sm:text-base transition">
-                            확인
-                        </button>
-                    </div>
-                    <button type="button" onclick="quickUnlockDemo()" class="text-xs font-bold text-emerald-700 hover:underline">
-                        ⚡ 바로 설정 열기 (비밀번호 1234 자동 입력)
-                    </button>
-                </div>
-
-                <!-- 인증 후 설정 패널 -->
-                <div id="adminSettingsSection" class="hidden space-y-4">
+                <p class="mb-4 rounded-xl bg-emerald-50 p-3 text-xs font-bold text-emerald-900">
+                    Firebase에서 총무 권한이 부여된 계정만 설정을 변경할 수 있습니다.
+                </p>
+                <div id="adminSettingsSection" class="space-y-4">
                     <!-- 승차 가능 인원 및 좌석 사용 제한 설정 -->
                     <div class="bg-amber-50/90 border-2 border-amber-300 rounded-2xl p-4 space-y-3">
                         <div class="flex items-center justify-between">
@@ -487,17 +485,6 @@
                         </div>
                     </div>
 
-                    <div>
-                        <label class="block text-xs font-extrabold text-slate-700 mb-1">총무 비밀번호 변경</label>
-                        <input type="text" id="adminNewPinInput" maxlength="10" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-mono font-bold">
-                    </div>
-
-                    <div class="bg-sky-50 border border-sky-200 rounded-2xl p-3">
-                        <label class="block text-xs font-extrabold text-sky-950 mb-1">🌐 우리 모임 전용 실시간 공유 방 이름 (영문/숫자)</label>
-                        <input type="text" id="adminRoomCodeInput" maxlength="30" placeholder="예: hamkke-mokpo-2026" class="w-full px-3 py-2 rounded-xl border border-sky-300 bg-white text-xs sm:text-sm font-mono font-bold text-sky-950">
-                        <p class="text-[11px] text-sky-800 mt-1">같은 방 이름을 쓰는 모든 회원 스마트폰과 좌석 예약이 실시간으로 자동 공유됩니다.</p>
-                    </div>
-
                     <button type="button" onclick="saveAdminConfig()" class="w-full bg-emerald-700 hover:bg-emerald-800 text-white font-extrabold py-3.5 rounded-2xl text-sm sm:text-base shadow-sm transition">
                         설정 저장하기
                     </button>
@@ -531,16 +518,19 @@
     <div id="toastBanner" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 hidden max-w-[92vw] bg-slate-900 text-white px-5 py-3 rounded-2xl shadow-xl text-xs sm:text-sm font-bold text-center transition-opacity">
     </div>
 
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
     <script id="embeddedStateScript" type="application/json">null</script>
 
     <script>
-        const STORAGE_KEY_SEATS = 'hamkke_bus_seats_v8';
-        const STORAGE_KEY_CONFIG = 'hamkke_bus_config_v8';
-        const STORAGE_KEY_UPDATED = 'hamkke_bus_updated_at_v8';
-        const DEFAULT_ROOM_CODE = 'hamkke-trekking-mokpo-bus24';
-
-        // 카카오톡 인앱 브라우저 및 모바일 환경에서 CORS 차단 없이 작동하는 실시간 동기화 서버
-        const SYNC_SERVER_BASE = 'https://ntfy.sh';
+        const firebaseConfig = {
+            apiKey: 'AIzaSyB2DyLbgZF8lrIWIPMKq56vVH1gwl-NkBs',
+            authDomain: 'soowoon-9ffa5.firebaseapp.com',
+            databaseURL: 'https://soowoon-9ffa5-default-rtdb.asia-southeast1.firebasedatabase.app',
+            projectId: 'soowoon-9ffa5',
+            appId: '1:710873250610:web:3d9093e9ff8ad23bdb752b'
+        };
 
         // Passenger seats are numbered 1-19, with four optional aisle seats.
         const TOTAL_PHYSICAL_SEATS = 23;
@@ -596,8 +586,7 @@
             }
         ];
 
-        let reservations = {};
-        let config = {
+        const DEFAULT_CONFIG = {
             clubTitle: '<함께 걸어요> 24인승 미니버스 좌석 예약',
             destination: '무등산 편백자연휴양림 둘레길',
             departureDate: '2026년 11월 넷째 주 토요일',
@@ -610,16 +599,25 @@
                 { name: '용해동 동아 아파트 후문', time: '08:15' },
                 { name: '하당 국민은행', time: '08:20' },
                 { name: '도청 남악농협', time: '08:30' }
-            ],
-            adminPin: '1234',
-            roomCode: DEFAULT_ROOM_CODE
+            ]
+        };
+        let reservations = {};
+        let config = {
+            ...DEFAULT_CONFIG,
+            stops: DEFAULT_CONFIG.stops.map(stop => ({ ...stop }))
         };
 
-        let isSyncingNow = false;
-        let lastSyncedUpdatedAt = 0;
-        let autoPollTimer = null;
-        let eventSourceConn = null;
-
+        let firebaseAuth = null;
+        let firebaseDatabase = null;
+        let firebaseUser = null;
+        let anonymousSignInPending = false;
+        let firebaseDataReady = false;
+        let isFirebaseAdmin = false;
+        let reservationsRef = null;
+        let configRef = null;
+        let adminRef = null;
+        let remoteReservations = {};
+        let remoteConfig = null;
         let tempAdminStops = [];
         let currentSortMode = 'seat';
         let activeStopFilter = 'ALL';
@@ -649,177 +647,184 @@
         }
 
         function initializeApp() {
+            try {
+                firebase.initializeApp(firebaseConfig);
+                firebaseAuth = firebase.auth();
+                firebaseDatabase = firebase.database();
+                firebaseAuth.onAuthStateChanged(handleAuthStateChange, handleFirebaseError);
+            } catch (error) {
+                console.error('Firebase 초기화 오류:', error);
+                document.getElementById('databaseLoadingText').textContent =
+                    'Firebase SDK를 불러오지 못했습니다. 인터넷 연결을 확인해 주세요.';
+                updateSyncBadge('offline', 'Firebase SDK 연결 실패');
+            }
+        }
+
+        initializeApp();
+
+        function handleAuthStateChange(user) {
+            const authGate = document.getElementById('authGate');
+
+            if (!user) {
+                firebaseUser = null;
+                detachRealtimeListeners();
+                isFirebaseAdmin = false;
+                firebaseDataReady = false;
+                remoteReservations = {};
+                remoteConfig = null;
+                reservations = {};
+                config = {
+                    ...DEFAULT_CONFIG,
+                    stops: DEFAULT_CONFIG.stops.map(stop => ({ ...stop }))
+                };
+                authGate.classList.remove('hidden');
+                document.getElementById('databaseLoadingText').textContent = 'Firebase 익명 인증 중...';
+                renderAll();
+                updateSyncBadge('syncing', 'Firebase 인증 중...');
+                if (!anonymousSignInPending) {
+                    anonymousSignInPending = true;
+                    firebaseAuth.signInAnonymously().catch(error => {
+                        anonymousSignInPending = false;
+                        handleFirebaseError(error);
+                    });
+                }
+                return;
+            }
+
+            anonymousSignInPending = false;
+            firebaseUser = user;
+            firebaseDataReady = false;
+            authGate.classList.remove('hidden');
+            document.getElementById('databaseLoadingText').textContent = 'Firebase에서 예약 정보를 불러오는 중...';
             loadState();
             renderAll();
             initRealtimeSync();
         }
 
-        initializeApp();
-
-        function getSyncTopicName() {
-            const raw = (config.roomCode || DEFAULT_ROOM_CODE).trim().toLowerCase();
-            const safe = raw.replace(/[^a-z0-9_-]/g, '') || DEFAULT_ROOM_CODE;
-            return `hamkke_bus_sync_${safe}`;
-        }
-
-        async function initRealtimeSync() {
-            updateSyncBadge('syncing', '최신 명단 연결 중...');
-            await pullStateFromCloud(true);
-
-            // 1) 실시간 푸시(SSE) 연결: 다른 회원이 좌석을 누르면 1초 이내 즉시 수신
-            connectRealtimeStream();
-
-            // 2) 백업 폴링(5초 간격): 모바일 절전 모드 복귀 시에도 누락 없이 최신화
-            if (autoPollTimer) clearInterval(autoPollTimer);
-            autoPollTimer = setInterval(() => {
-                if (!document.hidden && !isSyncingNow) {
-                    pullStateFromCloud(false);
+        function handleFirebaseError(error) {
+            console.error('Firebase 오류:', error);
+            const message = error && error.message ? error.message : 'Firebase 연결에 실패했습니다.';
+            if (!firebaseUser) {
+                const isAnonymousAuthDisabled = error && error.code === 'auth/operation-not-allowed';
+                document.getElementById('authGate').classList.remove('hidden');
+                document.getElementById('databaseLoadingText').textContent = isAnonymousAuthDisabled
+                    ? 'Firebase Console에서 익명 로그인을 활성화해 주세요.'
+                    : 'Firebase 연결에 실패했습니다. 프로젝트 설정을 확인해 주세요.';
+                updateSyncBadge('offline', 'Firebase 인증 설정 필요');
+            } else {
+                updateSyncBadge('offline', 'Firebase 연결 오류');
+                if (!firebaseDataReady) {
+                    document.getElementById('databaseLoadingText').textContent =
+                        'Firebase 데이터베이스에 연결할 수 없습니다. 로그인 및 데이터베이스 규칙을 확인해 주세요.';
                 }
-            }, 5000);
-        }
-
-        function connectRealtimeStream() {
-            try {
-                if (eventSourceConn) {
-                    eventSourceConn.close();
-                    eventSourceConn = null;
-                }
-                const topic = getSyncTopicName();
-                eventSourceConn = new EventSource(`${SYNC_SERVER_BASE}/${topic}/sse`);
-                eventSourceConn.onopen = () => {
-                    updateSyncBadge('online', '실시간 공유 중');
-                };
-                eventSourceConn.onmessage = (event) => {
-                    try {
-                        const wrapper = JSON.parse(event.data);
-                        if (wrapper && wrapper.message) {
-                            const remoteData = JSON.parse(wrapper.message);
-                            applyRemoteSnapshot(remoteData);
-                        }
-                    } catch (err) {
-                        // 일반 알림 메시지는 무시
-                    }
-                };
-                eventSourceConn.onerror = () => {
-                    updateSyncBadge('online', '실시간 동기화 대기');
-                };
-            } catch (e) {
-                console.error('실시간 스트림 연결 오류:', e);
+                showToast(message);
             }
         }
 
-        function applyRemoteSnapshot(data) {
-            if (!data || typeof data !== 'object') return;
-            const remoteTs = Number(data.updatedAt || 0);
-            const localTs = Number(localStorage.getItem(STORAGE_KEY_UPDATED) || 0);
+        async function copyAuthUid() {
+            if (!firebaseUser) {
+                showToast('Firebase 연결을 기다려 주세요.');
+                return;
+            }
+            try {
+                await navigator.clipboard.writeText(firebaseUser.uid);
+                showToast('Firebase 계정 ID를 복사했습니다.');
+            } catch (error) {
+                console.error('계정 ID 복사 오류:', error);
+                showToast(`Firebase 계정 ID: ${firebaseUser.uid}`);
+            }
+        }
 
-            if (remoteTs > lastSyncedUpdatedAt && remoteTs >= localTs) {
-                lastSyncedUpdatedAt = remoteTs;
-                if (data.config) {
-                    config = { ...config, ...data.config };
-                }
-                if (data.reservations && typeof data.reservations === 'object') {
-                    reservations = data.reservations;
-                }
-                localStorage.setItem(STORAGE_KEY_SEATS, JSON.stringify(reservations));
-                localStorage.setItem(STORAGE_KEY_CONFIG, JSON.stringify(config));
-                localStorage.setItem(STORAGE_KEY_UPDATED, String(remoteTs));
+        function detachRealtimeListeners() {
+            if (reservationsRef) reservationsRef.off('value');
+            if (configRef) configRef.off('value');
+            if (adminRef) adminRef.off('value');
+            reservationsRef = null;
+            configRef = null;
+            adminRef = null;
+        }
+
+        function initRealtimeSync() {
+            if (!firebaseUser || !firebaseDatabase) return;
+
+            detachRealtimeListeners();
+            updateSyncBadge('syncing', 'Firebase에 연결 중...');
+            let reservationsLoaded = false;
+            let configLoaded = false;
+            let adminLoaded = false;
+            const markInitialDataLoaded = () => {
+                if (!reservationsLoaded || !configLoaded || !adminLoaded) return;
+                firebaseDataReady = true;
+                document.getElementById('authGate').classList.add('hidden');
+            };
+            reservationsRef = firebaseDatabase.ref('reservations');
+            configRef = firebaseDatabase.ref('config');
+            adminRef = firebaseDatabase.ref(`admins/${firebaseUser.uid}`);
+
+            reservationsRef.on('value', snapshot => {
+                remoteReservations = snapshot.val() || {};
+                reservations = { ...remoteReservations };
                 renderAll();
-                updateSyncBadge('online', '실시간 공유 중');
-            }
-        }
+                updateSyncBadge('online', 'Firebase 실시간 동기화 중');
+                reservationsLoaded = true;
+                markInitialDataLoaded();
+            }, handleFirebaseError);
 
-        async function pullStateFromCloud(isInitial = false) {
-            if (isSyncingNow) return;
-            isSyncingNow = true;
-            try {
-                const topic = getSyncTopicName();
-                const res = await fetch(`${SYNC_SERVER_BASE}/${topic}/json?poll=1&since=24h&_t=${Date.now()}`, {
-                    method: 'GET',
-                    cache: 'no-store'
-                });
-                if (!res.ok) {
-                    updateSyncBadge('offline', '연결 확인 필요');
-                    return;
+            configRef.on('value', snapshot => {
+                const savedConfig = snapshot.val();
+                if (savedConfig && typeof savedConfig === 'object') {
+                    remoteConfig = savedConfig;
+                    config = {
+                        ...config,
+                        ...savedConfig,
+                        stops: Array.isArray(savedConfig.stops) ? savedConfig.stops : config.stops
+                    };
                 }
-                const rawText = await res.text();
-                const lines = rawText.trim().split('\n').filter(Boolean);
-                let latestSnapshot = null;
+                renderAll();
+                updateSyncBadge('online', 'Firebase 실시간 동기화 중');
+                configLoaded = true;
+                markInitialDataLoaded();
+            }, handleFirebaseError);
 
-                for (let i = lines.length - 1; i >= 0; i--) {
-                    try {
-                        const row = JSON.parse(lines[i]);
-                        if (row && row.message) {
-                            const parsedMsg = JSON.parse(row.message);
-                            if (parsedMsg && parsedMsg.updatedAt) {
-                                latestSnapshot = parsedMsg;
-                                break;
-                            }
-                        }
-                    } catch (e) {
-                        // 파싱 불가 라인 건너뜀
-                    }
-                }
-
-                const localTs = Number(localStorage.getItem(STORAGE_KEY_UPDATED) || 0);
-                if (latestSnapshot) {
-                    if (Number(latestSnapshot.updatedAt) >= localTs) {
-                        applyRemoteSnapshot(latestSnapshot);
-                    } else if (isInitial && localTs > Number(latestSnapshot.updatedAt)) {
-                        await pushStateToCloud(localTs);
-                    }
-                } else if (isInitial && (Object.keys(reservations).length > 0 || localTs > 0)) {
-                    await pushStateToCloud(localTs || Date.now());
-                }
-                updateSyncBadge('online', '실시간 공유 중');
-            } catch (e) {
-                console.error('원격 데이터 불러오기 오류:', e);
-                updateSyncBadge('offline', '네트워크 불안정');
-            } finally {
-                isSyncingNow = false;
-            }
-        }
-
-        async function pushStateToCloud(customTs) {
-            const now = customTs || Date.now();
-            lastSyncedUpdatedAt = now;
-            localStorage.setItem(STORAGE_KEY_UPDATED, String(now));
-
-            isSyncingNow = true;
-            updateSyncBadge('syncing', '실시간 전송 중...');
-            try {
-                const topic = getSyncTopicName();
-                const payload = JSON.stringify({
-                    config,
-                    reservations,
-                    updatedAt: now
-                });
-                const res = await fetch(`${SYNC_SERVER_BASE}/${topic}`, {
-                    method: 'POST',
-                    body: payload
-                });
-                if (res.ok) {
-                    updateSyncBadge('online', '실시간 공유 중');
-                } else {
-                    updateSyncBadge('offline', '전송 재시도 필요');
-                }
-            } catch (e) {
-                console.error('클라우드 전송 오류:', e);
-                updateSyncBadge('offline', '네트워크 오류');
-            } finally {
-                isSyncingNow = false;
-            }
+            adminRef.on('value', snapshot => {
+                isFirebaseAdmin = snapshot.val() === true;
+                adminLoaded = true;
+                markInitialDataLoaded();
+            }, handleFirebaseError);
         }
 
         async function manualRefreshSync() {
-            updateSyncBadge('syncing', '불러오는 중...');
-            await pullStateFromCloud(false);
-            showToast('최신 좌석 현황 및 설정을 반영했습니다!');
+            if (!firebaseUser || !reservationsRef || !configRef) {
+                showToast('로그인한 뒤 새로고침해 주세요.');
+                return;
+            }
+            updateSyncBadge('syncing', '최신 현황 불러오는 중...');
+            try {
+                const snapshots = await Promise.all([
+                    reservationsRef.once('value'),
+                    configRef.once('value')
+                ]);
+                remoteReservations = snapshots[0].val() || {};
+                reservations = { ...remoteReservations };
+                const savedConfig = snapshots[1].val();
+                if (savedConfig && typeof savedConfig === 'object') {
+                    remoteConfig = savedConfig;
+                    config = {
+                        ...config,
+                        ...savedConfig,
+                        stops: Array.isArray(savedConfig.stops) ? savedConfig.stops : config.stops
+                    };
+                }
+                renderAll();
+                updateSyncBadge('online', 'Firebase 실시간 동기화 중');
+                showToast('Firebase에서 최신 예약 현황을 불러왔습니다.');
+            } catch (error) {
+                handleFirebaseError(error);
+            }
         }
 
         function loadState() {
             try {
-                // HTML 파일로 저장(내보내기)된 경우 내장 초기 데이터 확인
                 const embeddedEl = document.getElementById('embeddedStateScript');
                 if (embeddedEl && embeddedEl.textContent && embeddedEl.textContent.trim() !== 'null') {
                     const embedded = JSON.parse(embeddedEl.textContent);
@@ -830,28 +835,87 @@
                         reservations = embedded.reservations;
                     }
                 }
-
-                const savedSeats = localStorage.getItem(STORAGE_KEY_SEATS);
-                if (savedSeats) reservations = JSON.parse(savedSeats);
-
-                const savedConfig = localStorage.getItem(STORAGE_KEY_CONFIG);
-                if (savedConfig) {
-                    const parsed = JSON.parse(savedConfig);
-                    config = { ...config, ...parsed };
-                }
-            } catch (e) {
-                console.error('데이터 불러오기 오류:', e);
+            } catch (error) {
+                console.error('내장 데이터 불러오기 오류:', error);
             }
         }
 
-        function saveState() {
-            try {
-                localStorage.setItem(STORAGE_KEY_SEATS, JSON.stringify(reservations));
-                localStorage.setItem(STORAGE_KEY_CONFIG, JSON.stringify(config));
-                pushStateToCloud();
-            } catch (e) {
-                console.error('데이터 저장 오류:', e);
+        function saveState(saveConfig = false) {
+            if (!firebaseUser || !firebaseDatabase || !firebaseDataReady) {
+                showToast('Firebase 연결을 마친 뒤 다시 시도해 주세요.');
+                return Promise.resolve(false);
             }
+            if (saveConfig && !isFirebaseAdmin) {
+                showToast('Firebase 총무 관리자 권한이 필요합니다.');
+                return Promise.resolve(false);
+            }
+
+            const updates = {};
+            const seatKeys = new Set([
+                ...Object.keys(remoteReservations),
+                ...Object.keys(reservations)
+            ]);
+
+            for (const seatKey of seatKeys) {
+                const existing = remoteReservations[seatKey] || null;
+                const next = reservations[seatKey] || null;
+                if (JSON.stringify(existing) === JSON.stringify(next)) continue;
+
+                if (!isFirebaseAdmin && existing && existing.ownerUid !== firebaseUser.uid) {
+                    reservations = { ...remoteReservations };
+                    renderAll();
+                    showToast('본인이 등록한 예약만 변경하거나 취소할 수 있습니다.');
+                    return Promise.resolve(false);
+                }
+
+                if (next) {
+                    if (!existing) {
+                        next.ownerUid = firebaseUser.uid;
+                    } else if (existing.ownerUid) {
+                        next.ownerUid = existing.ownerUid;
+                    } else if (!isFirebaseAdmin) {
+                        reservations = { ...remoteReservations };
+                        renderAll();
+                        showToast('관리자에게 기존 예약 데이터 이관을 요청해 주세요.');
+                        return Promise.resolve(false);
+                    }
+
+                    if (!isFirebaseAdmin && next.ownerUid !== firebaseUser.uid) {
+                        reservations = { ...remoteReservations };
+                        renderAll();
+                        showToast('본인이 등록한 예약만 변경하거나 취소할 수 있습니다.');
+                        return Promise.resolve(false);
+                    }
+                }
+                updates[`reservations/${seatKey}`] = next;
+            }
+
+            if (saveConfig) updates.config = config;
+            if (Object.keys(updates).length === 0) return Promise.resolve(true);
+
+            updateSyncBadge('syncing', 'Firebase에 저장 중...');
+            return firebaseDatabase.ref().update(updates).then(() => {
+                remoteReservations = { ...reservations };
+                if (saveConfig) remoteConfig = { ...config };
+                updateSyncBadge('online', 'Firebase 실시간 동기화 중');
+                return true;
+            }).catch(error => {
+                console.error('Firebase 저장 오류:', error);
+                reservations = { ...remoteReservations };
+                if (saveConfig) {
+                    config = {
+                        ...DEFAULT_CONFIG,
+                        ...(remoteConfig || {}),
+                        stops: remoteConfig && Array.isArray(remoteConfig.stops)
+                            ? remoteConfig.stops
+                            : DEFAULT_CONFIG.stops.map(stop => ({ ...stop }))
+                    };
+                }
+                renderAll();
+                updateSyncBadge('offline', 'Firebase 저장 실패');
+                showToast('저장하지 못했습니다. Firebase 권한과 연결을 확인해 주세요.');
+                return false;
+            });
         }
 
         // 현재 설정 및 예약 내역을 포함한 독립 실행 파일 '함께걸어요.html' 다운로드
@@ -1334,7 +1398,7 @@
             window.__selectedStopName = stopName;
         }
 
-        function submitReservation(e) {
+        async function submitReservation(e) {
             e.preventDefault();
             if (isCapacityReached()) {
                 showToast(`승차 가능 정원(${config.maxCapacity}명)이 마감되었습니다.`);
@@ -1375,10 +1439,11 @@
                 memberName,
                 stopName,
                 stopTime,
-                reservedAt: Date.now()
+                reservedAt: Date.now(),
+                ownerUid: firebaseUser.uid
             };
 
-            saveState();
+            if (!await saveState()) return;
             renderAll();
             closeModal('reserveModal');
 
@@ -1387,6 +1452,11 @@
             } else {
                 showToast(`${formatSeatName(seatKey)} (${memberName}님) 예약이 완료되었습니다!`);
             }
+        }
+
+        function canManageReservation(reservation) {
+            return Boolean(firebaseUser && reservation &&
+                (isFirebaseAdmin || reservation.ownerUid === firebaseUser.uid));
         }
 
         // 예약 상세 확인 · 수정 · 자리 이동 · 취소 모달
@@ -1399,6 +1469,12 @@
             if (!info) return;
 
             activeDetailKey = seatKey;
+            const canManage = canManageReservation(info);
+            document.getElementById('ownerPermissionNote').classList.toggle('hidden', canManage);
+            document.querySelectorAll('#detailModal [data-owner-action]').forEach(control => {
+                control.disabled = !canManage;
+                control.classList.toggle('opacity-50', !canManage);
+            });
             document.getElementById('detailSeatBadge').textContent = `${formatSeatName(seatKey)} 좌석`;
             document.getElementById('editMemberName').value = info.memberName;
             hideCancelConfirmBox();
@@ -1438,8 +1514,12 @@
             }
         }
 
-        function saveEditedReservation() {
+        async function saveEditedReservation() {
             if (!activeDetailKey || !reservations[activeDetailKey]) return;
+            if (!canManageReservation(reservations[activeDetailKey])) {
+                showToast('본인이 등록한 예약만 수정할 수 있습니다.');
+                return;
+            }
             const newName = document.getElementById('editMemberName').value.trim();
             if (!newName) {
                 showToast('회원 성함을 입력해 주세요.');
@@ -1470,7 +1550,7 @@
                 stopTime: newStopTime
             };
 
-            saveState();
+            if (!await saveState()) return;
             renderAll();
             closeModal('detailModal');
             showToast(`${formatSeatName(activeDetailKey)} 예약 정보가 수정되었습니다.`);
@@ -1480,6 +1560,10 @@
         function startMoveSeatMode() {
             if (!activeDetailKey || !reservations[activeDetailKey]) return;
             const info = reservations[activeDetailKey];
+            if (!canManageReservation(info)) {
+                showToast('본인이 등록한 예약만 이동할 수 있습니다.');
+                return;
+            }
             movingFromSeatKey = activeDetailKey;
             closeModal('detailModal');
 
@@ -1495,7 +1579,7 @@
             renderBusMap();
         }
 
-        function completeMoveSeat(targetSeatKey) {
+        async function completeMoveSeat(targetSeatKey) {
             if (!movingFromSeatKey || !reservations[movingFromSeatKey]) {
                 cancelMoveMode();
                 return;
@@ -1514,7 +1598,7 @@
 
             movingFromSeatKey = null;
             document.getElementById('moveModeBanner').classList.add('hidden');
-            saveState();
+            if (!await saveState()) return;
             renderAll();
             showToast(`${movingData.memberName}님 자리가 ${oldSeatLabel} → ${newSeatLabel}으로 이동되었습니다!`);
         }
@@ -1523,6 +1607,10 @@
         function showCancelConfirmBox() {
             if (!activeDetailKey || !reservations[activeDetailKey]) return;
             const info = reservations[activeDetailKey];
+            if (!canManageReservation(info)) {
+                showToast('본인이 등록한 예약만 취소할 수 있습니다.');
+                return;
+            }
             document.getElementById('cancelConfirmText').textContent = `${formatSeatName(activeDetailKey)} (${info.memberName}님) 예약을 취소하고 좌석을 비우시겠습니까?`;
             document.getElementById('btnRevealCancelConfirm').classList.add('hidden');
             document.getElementById('cancelConfirmBox').classList.remove('hidden');
@@ -1533,14 +1621,18 @@
             document.getElementById('cancelConfirmBox').classList.add('hidden');
         }
 
-        function executeCancelReservation() {
+        async function executeCancelReservation() {
             if (!activeDetailKey || !reservations[activeDetailKey]) return;
             const info = reservations[activeDetailKey];
+            if (!canManageReservation(info)) {
+                showToast('본인이 등록한 예약만 취소할 수 있습니다.');
+                return;
+            }
             const canceledName = info.memberName;
             const canceledSeat = formatSeatName(activeDetailKey);
 
             delete reservations[activeDetailKey];
-            saveState();
+            if (!await saveState()) return;
             renderAll();
             closeModal('detailModal');
             showToast(`${canceledSeat} (${canceledName}님) 예약이 취소되었습니다.`);
@@ -1548,42 +1640,22 @@
 
         // 총무 설정 모달 로직
         function openAdminModal() {
-            document.getElementById('adminPinInput').value = '';
-            document.getElementById('adminPinSection').classList.remove('hidden');
-            document.getElementById('adminSettingsSection').classList.add('hidden');
-            document.getElementById('resetConfirmBox').classList.add('hidden');
-            openModal('adminModal');
-            setTimeout(() => document.getElementById('adminPinInput').focus(), 100);
-        }
-
-        function quickUnlockDemo() {
-            document.getElementById('adminPinInput').value = config.adminPin;
-            unlockAdmin();
-        }
-
-        function unlockAdmin() {
-            const pin = document.getElementById('adminPinInput').value.trim();
-            if (pin !== config.adminPin) {
-                showToast('총무 비밀번호가 올바르지 않습니다.');
+            if (!firebaseUser || !isFirebaseAdmin) {
+                showToast('Firebase 총무 관리자 권한이 필요합니다.');
                 return;
             }
 
-            document.getElementById('adminPinSection').classList.add('hidden');
-            document.getElementById('adminSettingsSection').classList.remove('hidden');
-
+            document.getElementById('resetConfirmBox').classList.add('hidden');
             document.getElementById('adminMaxCapacityInput').value = config.maxCapacity;
             document.getElementById('adminLockUncomfortableInput').checked = Boolean(config.lockUncomfortable);
             document.getElementById('adminLockAuxInput').checked = Boolean(config.lockAuxSeats);
-
             document.getElementById('adminClubTitleInput').value = config.clubTitle;
             document.getElementById('adminDestinationInput').value = config.destination;
             document.getElementById('adminDepartureDateInput').value = config.departureDate;
-            document.getElementById('adminNewPinInput').value = config.adminPin;
-            document.getElementById('adminRoomCodeInput').value = config.roomCode || DEFAULT_ROOM_CODE;
-
-            tempAdminStops = config.stops.map(s => ({ ...s }));
+            tempAdminStops = config.stops.map(stop => ({ ...stop }));
             renderAdminStopsEditor();
             autoAdjustCapacityHint(true);
+            openModal('adminModal');
         }
 
         function autoAdjustCapacityHint(isInitial = false) {
@@ -1649,7 +1721,11 @@
             renderAdminStopsEditor();
         }
 
-        function saveAdminConfig() {
+        async function saveAdminConfig() {
+            if (!isFirebaseAdmin) {
+                showToast('Firebase 총무 관리자 권한이 필요합니다.');
+                return;
+            }
             let maxCap = parseInt(document.getElementById('adminMaxCapacityInput').value, 10);
             if (isNaN(maxCap) || maxCap < 1) maxCap = 1;
             if (maxCap > 23) maxCap = 23;
@@ -1660,9 +1736,6 @@
             const clubTitle = document.getElementById('adminClubTitleInput').value.trim() || '<함께 걸어요> 24인승 미니버스 좌석 예약';
             const destination = document.getElementById('adminDestinationInput').value.trim() || '목적지 미정';
             const departureDate = document.getElementById('adminDepartureDateInput').value.trim() || '출발일자 미정';
-            const adminPin = document.getElementById('adminNewPinInput').value.trim() || '1234';
-            const newRoomCode = document.getElementById('adminRoomCodeInput').value.trim() || DEFAULT_ROOM_CODE;
-            const roomChanged = newRoomCode !== config.roomCode;
             const validStops = tempAdminStops.filter(s => s.name && s.name.trim().length > 0);
 
             config = {
@@ -1672,23 +1745,20 @@
                 maxCapacity: maxCap,
                 lockUncomfortable,
                 lockAuxSeats,
-                stops: validStops.length > 0 ? validStops : [{ name: '가마솥통닭', time: '08:00' }],
-                adminPin,
-                roomCode: newRoomCode
+                stops: validStops.length > 0 ? validStops : [{ name: '가마솥통닭', time: '08:00' }]
             };
 
-            if (roomChanged) {
-                lastSyncedUpdatedAt = 0;
-                initRealtimeSync();
-            }
-
-            saveState();
+            if (!await saveState(true)) return;
             renderAll();
             closeModal('adminModal');
             showToast(`설정 저장 완료! (실시간 공유 반영됨 · 정원 ${maxCap}명)`);
         }
 
-        function fillSampleReservations() {
+        async function fillSampleReservations() {
+            if (!isFirebaseAdmin) {
+                showToast('Firebase 총무 관리자 권한이 필요합니다.');
+                return;
+            }
             const s = config.stops;
             const s0 = s[0] || { name: '가마솥통닭', time: '08:00' };
             const s1 = s[1] || { name: '시청 종원오리', time: '08:05' };
@@ -1720,11 +1790,15 @@
                 if (isUncomf && config.lockUncomfortable) continue;
                 if (isAux && config.lockAuxSeats) continue;
 
-                reservations[item.seatKey] = { ...item, reservedAt: Date.now() };
+                reservations[item.seatKey] = {
+                    ...item,
+                    reservedAt: Date.now(),
+                    ownerUid: firebaseUser.uid
+                };
                 added++;
             }
 
-            saveState();
+            if (!await saveState()) return;
             renderAll();
             closeModal('adminModal');
             showToast(`잠금·정원 설정에 맞춰 샘플 회원 ${added}명이 등록되었습니다.`);
@@ -1734,12 +1808,16 @@
             document.getElementById('resetConfirmBox').classList.remove('hidden');
         }
 
-        function executeResetAllSeats() {
+        async function executeResetAllSeats() {
+            if (!isFirebaseAdmin) {
+                showToast('Firebase 총무 관리자 권한이 필요합니다.');
+                return;
+            }
             reservations = {};
             activeStopFilter = 'ALL';
             movingFromSeatKey = null;
             document.getElementById('moveModeBanner').classList.add('hidden');
-            saveState();
+            if (!await saveState()) return;
             renderAll();
             closeModal('adminModal');
             showToast('모든 좌석이 초기화되어 다음 달 모임 준비가 완료되었습니다.');
