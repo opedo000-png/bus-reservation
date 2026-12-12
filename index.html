@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>고속버스 예약</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <main class="app-shell">
+        <header class="app-header">
+            <div>
+                <p class="eyebrow">BUS RESERVATION</p>
+                <h1>버스 예약</h1>
+            </div>
+            <button class="icon-button" type="button" aria-label="메뉴">☰</button>
+        </header>
+
+        <section class="search-card" aria-label="버스 예매 검색">
+            <div class="route-row">
+                <div class="field">
+                    <label for="departure">출발지</label>
+                    <select id="departure">
+                        <option>서울고속버스터미널</option>
+                        <option>센트럴시티</option>
+                        <option>동서울종합터미널</option>
+                    </select>
+                </div>
+                <button id="swapRoute" class="swap-button" type="button" aria-label="출발지와 도착지 교환">⇅</button>
+                <div class="field">
+                    <label for="arrival">도착지</label>
+                    <select id="arrival">
+                        <option>부산종합버스터미널</option>
+                        <option>대전복합터미널</option>
+                        <option>광주종합버스터미널</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="details-row">
+                <div class="field">
+                    <label for="travelDate">가는 날</label>
+                    <input id="travelDate" type="date">
+                </div>
+                <div class="field">
+                    <label for="passengers">인원</label>
+                    <select id="passengers">
+                        <option value="1">성인 1명</option>
+                        <option value="2">성인 2명</option>
+                        <option value="3">성인 3명</option>
+                    </select>
+                </div>
+            </div>
+
+            <button id="searchBus" class="primary-button" type="button">버스 조회</button>
+        </section>
+
+        <section id="busSection" class="bus-section" aria-live="polite">
+            <div class="section-heading">
+                <h2>조회 결과</h2>
+                <span id="resultCount">0건</span>
+            </div>
+            <div id="busList" class="bus-list">
+                <div class="empty-state">출발지와 도착지를 선택하고 버스를 조회하세요.</div>
+            </div>
+        </section>
+    </main>
+
+    <script src="app.js"></script>
+</body>
+</html>
